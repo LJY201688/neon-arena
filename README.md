@@ -9,7 +9,23 @@
 
   [![Made with Three.js](https://img.shields.io/badge/Three.js-r147-black?logo=three.js)](https://threejs.org/)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+  <a href="https://ljy201688.github.io/neon-arena/"><img src="https://img.shields.io/badge/%E2%96%B6%20%E7%AB%8B%E5%8D%B3%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9-GitHub%20Pages-00f0ff?style=for-the-badge&labelColor=0a0a12" alt="在线试玩" /></a>
 </div>
+
+---
+
+## 🎮 在线试玩（一键开玩）
+
+👉 **https://ljy201688.github.io/neon-arena/** —— 点开就能玩，电脑和手机浏览器都行，不用下载。
+
+<p>
+  <img src="assets/qr.png" alt="扫码在线试玩" width="170" align="right" />
+  <b>扫码也可以 👉</b> 用手机扫右边的二维码，直接进在线版。<br/>
+  想下载源码自己改？点仓库上的 <code>Code → Download ZIP</code>，或 <code>git clone</code>。
+</p>
+
+<br clear="right"/>
 
 ---
 
@@ -59,7 +75,8 @@ neon-arena/
 ├── js/
 │   └── three.min.js  # Three.js r147（MIT 协议，第三方库）
 ├── assets/
-│   └── banner.png    # 宣传头图
+│   ├── banner.png    # 宣传头图
+│   └── qr.png        # 在线试玩二维码
 ├── LICENSE           # MIT
 └── README.md
 ```
