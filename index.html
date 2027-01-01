@@ -314,11 +314,14 @@
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    background: rgba(10, 10, 20, 0.85);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(8, 14, 22, 0.93);
     z-index: 100;
     pointer-events: auto;
+    animation: panelIn .16s ease-out;
+  }
+  @keyframes panelIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   .overlay-panel.hidden {
     display: none;
@@ -440,6 +443,14 @@
     font-size: 11px;
     margin: 0 2px;
   }
+
+  /* 键位提示按设备切换：触屏看手柄键位，键鼠看键盘键位 */
+  .hint-touch { display: none; }
+  .touch-only { display: none; }
+  html.touch-device .hint-pc { display: none; }
+  html.touch-device .hint-touch { display: block; }
+  html.touch-device .pc-only { display: none; }
+  html.touch-device .touch-only { display: inline; }
 
   .game-over-title {
     font-size: clamp(28px, 5vw, 48px);
@@ -798,6 +809,7 @@
     background: rgba(0, 255, 200, .28);
     transform: scale(.93);
   }
+  #btn-shop { grid-column: 1; grid-row: 1; }
   #btn-ult { grid-column: 2; grid-row: 1; }
   #btn-pause { grid-column: 3; grid-row: 1; }
   #btn-swap { grid-column: 1; grid-row: 2; }
@@ -989,6 +1001,36 @@
     color: #9a7a80;
     cursor: not-allowed;
   }
+
+  /* ===== 矮屏（横屏手机）面板紧凑化：避免商城列表被挤没 ===== */
+  @media (max-height: 500px) {
+    .overlay-panel .panel-card {
+      padding: 14px 22px;
+      max-height: 94vh;
+      overflow: auto;
+    }
+    .overlay-panel .title {
+      font-size: 26px !important;
+      letter-spacing: 3px;
+      margin-bottom: 2px;
+    }
+    .overlay-panel .subtitle {
+      font-size: 11px;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+    }
+    .overlay-panel .hint { font-size: 10px; line-height: 1.55; margin-top: 8px; letter-spacing: 1px; }
+    .overlay-panel .btn {
+      padding: 10px 26px;
+      font-size: 14px;
+      letter-spacing: 2px;
+    }
+    .overlay-panel .stat-row { margin: 8px 0 12px; gap: 22px; }
+    .overlay-panel .stat-item .stat-value { font-size: 20px; }
+    #shop-panel .panel-card { min-width: 0 !important; max-height: 94vh; }
+    #shop-list { max-height: none !important; min-height: 96px; }
+    .shop-item { padding: 6px 10px; margin: 5px 0; }
+  }
 </style>
 </head>
 <body>
@@ -1028,6 +1070,7 @@
   <div id="touch-controls">
     <div id="vjoy" aria-label="移动摇杆"><div id="vjoy-knob"></div></div>
     <div id="touch-actions">
+      <button id="btn-shop" class="tbtn" type="button" aria-label="武器商店">🛒</button>
       <button id="btn-ult" class="tbtn" type="button" aria-label="大招">⚡</button>
       <button id="btn-pause" class="tbtn" type="button" aria-label="暂停">⏸</button>
       <button id="btn-swap" class="tbtn" type="button" aria-label="切换武器">🔁</button>
@@ -1090,14 +1133,20 @@
     <button class="btn" id="start-btn">开始游戏</button>
     <button class="btn btn-secondary" id="code-btn" style="margin-top:10px;">🎁 兑换码</button>
     <button class="btn btn-danger" id="quit-btn" style="margin-top:10px;background:#cc3333;">退出游戏</button>
-    <div class="hint">
+    <div class="hint hint-pc">
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>鼠标</kbd> 瞄准<br/>
       <kbd>左键</kbd> 射击 · <kbd>空格</kbd> 跳跃 · <kbd>ESC</kbd> 暂停<br/>
       <kbd>E</kbd> 霓虹大招 · <kbd>P</kbd> 低配模式 · <kbd>B</kbd> 商城 · <kbd>M</kbd> 静音 · <kbd>Q</kbd>/<kbd>R</kbd> 换枪<br/>
       <span style="color:#ffd166;">🔥 连击系统：连续击杀获得伤害加成！</span><br/>
       <span style="color:#ff7700;">👹 BOSS战：每5波出现巨型BOSS！</span><br/>
-      <span style="color:#ff3366;">🚀 火箭筒：范围伤害，爆炸输出！</span><br/>
-      <span style="color:#00ff88;">📱 触屏虚拟按键：左下摇杆移动 · 右下 开火/跳跃/大招/切枪/暂停 · 默认横屏，竖屏会提示转屏</span>
+      <span style="color:#ff3366;">🚀 火箭筒：范围伤害，爆炸输出！</span>
+    </div>
+    <div class="hint hint-touch">
+      <span style="color:#00ff88;">📱 触屏操作</span><br/>
+      左下摇杆 移动 · 右侧空白处拖动 转视角<br/>
+      ◎ 开火 · ⤒ 跳跃 · ⚡ 大招 · 🔁 切枪 · 🛒 商店 · ⏸ 暂停<br/>
+      横屏游玩，竖屏会提示转屏<br/>
+      <span style="color:#ffd166;">🔥 连击加伤害</span> · <span style="color:#ff7700;">👹 每5波BOSS</span> · <span style="color:#ff3366;">🚀 火箭筒群伤</span>
     </div>
   </div>
 </div>
@@ -1109,7 +1158,7 @@
     <p class="subtitle">游戏已暂停</p>
     <button class="btn" id="resume-btn">继续游戏</button>
     <button class="btn btn-secondary" id="pause-menu-btn" style="margin-top:10px;">返回主菜单</button>
-    <div class="hint">点击按钮或按 <kbd>ESC</kbd> 继续</div>
+    <div class="hint">点「继续游戏」返回战斗<span class="pc-only">，或按 <kbd>ESC</kbd></span></div>
   </div>
 </div>
 
@@ -1120,7 +1169,7 @@
     <p class="subtitle">分数换武器 · <span id="shop-score">可用分数: 0</span></p>
     <div id="shop-list"></div>
     <button class="btn" id="shop-close-btn" style="margin-top:14px;">关闭商城</button>
-    <div class="hint">按 <kbd>B</kbd> 关闭</div>
+    <div class="hint">点「关闭商城」返回战斗<span class="pc-only">，或按 <kbd>B</kbd></span></div>
   </div>
 </div>
 
@@ -1244,10 +1293,11 @@ const ULTIMATE_COST = 100;
 let ultCooldown = 0;
 let lowPerfMode = false;
 // ===== v1.6.0 触屏增强 / 自适应画质 =====
-let touchFiring = false;
 let uiFiring = false;   // v1.6.0：按住右下角开火按钮
 let fpsFrames = 0, fpsAccum = 0, fpsBadTicks = 0;
 const IS_TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
+// 触屏设备给 html 挂类，首页键位提示据此在「手游按键 / 端游键位」之间切换
+document.documentElement.classList.toggle('touch-device', IS_TOUCH);
 const MAX_PIXEL_RATIO = IS_TOUCH ? 1.5 : 2;
 // 自适应画质：滞回阈值 + 恢复冷却（降 40 / 升 55，升档需连续 6 秒且距上次恢复满 60 秒）
 const FPS_DOWN = 40;
@@ -2564,7 +2614,9 @@ function toggleShop() {
     if (sl) sl.scrollTop = 0;
   } else {
     $('shop-panel').classList.add('hidden');
-    try { $('game-canvas').requestPointerLock(); } catch(e) {}
+    if (!IS_TOUCH) {
+      try { $('game-canvas').requestPointerLock(); } catch(e) {}
+    }
   }
 }
 
@@ -4092,6 +4144,12 @@ function animate() {
   animFrameId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
 
+  // 兜底：状态是暂停时，暂停面板必须可见（防止“暂停了但没有暂停界面”）
+  if (gameState === STATE.paused) {
+    const _pp = $('pause-panel');
+    if (_pp && _pp.classList.contains('hidden')) _pp.classList.remove('hidden');
+  }
+
   // ===== v1.6.0 帧率监测：连续卡顿自动降画质 =====
   fpsFrames++;
   fpsAccum += dt;
@@ -4212,7 +4270,7 @@ let joyVecX = 0, joyVecZ = 0;
 let mouseHeld = false;
 let autoFireTimer = null;
 function startAutoFire() {
-  if (!mouseHeld && !touchFiring && !uiFiring) return;
+  if (!mouseHeld && !uiFiring) return;
   if (gameState !== STATE.playing || shopOpen) return;
   if (player.isAuto) {
     try {
@@ -4269,6 +4327,8 @@ function setupInput() {
   const unlockAudio = () => { initAudio(); resumeAudio(); };
   canvas.addEventListener('click', () => {
     unlockAudio();
+    // 触屏设备不需要也不该用鼠标指针锁定（手机上没有鼠标，锁定反而会引出 pointerlockchange 误暂停）
+    if (IS_TOUCH) return;
     if (gameState === STATE.playing && !pointerLocked) {
       canvas.requestPointerLock();
     }
@@ -4277,6 +4337,7 @@ function setupInput() {
 
   document.addEventListener('pointerlockchange', () => {
     pointerLocked = document.pointerLockElement === canvas;
+    if (IS_TOUCH) return; // 触屏下指针锁事件不作为暂停依据
     if (!pointerLocked && gameState === STATE.playing && !shopOpen) {
       pauseGame();
     }
@@ -4313,8 +4374,8 @@ function setupInput() {
 
   let touchStartX = 0, touchStartY = 0;
   let touchId = null;
-  // v1.6.0：移动改由左下角可见虚拟摇杆负责（见 setupVirtualControls）
-  // 这里只管右半屏：拖动转头 + 按住开火（兼容旧操作习惯）
+  // v1.6.0：移动由左下角虚拟摇杆负责，开火由右下角开火键负责
+  // 右半屏只负责拖动转头（不再按住开火，避免误触）
   canvas.addEventListener('touchstart', (e) => {
     if (gameState !== STATE.playing) return;
     for (let i = 0; i < e.touches.length; i++) {
@@ -4323,15 +4384,10 @@ function setupInput() {
         touchId = t.identifier;
         touchStartX = t.clientX;
         touchStartY = t.clientY;
-        // v1.6.0：按住右半屏立即开火（连发武器持续射击，单发武器点一下打一发）
-        touchFiring = true;
-        if (player.isAuto) {
-          startAutoFire();
-        } else if (!shopOpen) {
-          try { shoot(); } catch (err) { console.log('TOUCH-SHOT-ERR: ' + err.message); }
-        }
       }
     }
+    // 阻止触屏后浏览器再补发的鼠标事件（避免顺带触发 canvas 的 click → 请求指针锁定）
+    if (e.cancelable) e.preventDefault();
   }, { passive: false });
 
   canvas.addEventListener('touchmove', (e) => {
@@ -4357,18 +4413,14 @@ function setupInput() {
     for (let i = 0; i < e.changedTouches.length; i++) {
       if (e.changedTouches[i].identifier === touchId) {
         touchId = null;
-        touchFiring = false;
-        stopAutoFire();
       }
     }
   });
   canvas.addEventListener('touchcancel', (e) => {
     touchId = null;
-    touchFiring = false;
-    stopAutoFire();
   });
 
-  // v1.6.0：双击开火已移除（改为按住右半屏即开火，见 touchstart）
+  // 右半屏只负责转头；开火只认右下角开火键（或桌面鼠标）
 }
 
 // ---------- v1.6.0 触屏虚拟摇杆 & 按键 ----------
@@ -4452,7 +4504,7 @@ function setupVirtualControls() {
       fireBtn.classList.remove('pressed');
       if (uiFiring) {
         uiFiring = false;
-        if (!mouseHeld && !touchFiring) stopAutoFire();
+        if (!mouseHeld) stopAutoFire();
       }
     };
     fireBtn.addEventListener('pointerdown', startFire);
@@ -4476,32 +4528,55 @@ function setupVirtualControls() {
     jumpBtn.addEventListener('pointerleave', endJump);
   }
 
-  // 大招
-  const ultBtn = $('btn-ult');
-  if (ultBtn) {
-    ultBtn.addEventListener('click', (e) => {
+  // 瞬时按键（大招 / 切枪 / 暂停）：一律用 pointerdown，不用 click。
+  // 手机上一根手指还按着摇杆/开火键时，另一根手指点按钮，浏览器不会补发 click，用 click 会“按了没反应”；
+  // pointerdown 每根手指按下都会立刻触发。
+  // 吞掉这次按下后浏览器补发的 click：
+  // 否则点 🛒 打开商店时，手指抬起那一刻补发的 click 会落到刚弹出来的「关闭商城」按钮上，商店一闪就自己关了
+  const swallowClick = () => {
+    const off = () => {
+      document.removeEventListener('click', handler, true);
+      clearTimeout(timer);
+    };
+    const handler = (ev) => { ev.stopPropagation(); ev.preventDefault(); off(); };
+    const timer = setTimeout(off, 450);
+    document.addEventListener('click', handler, true);
+  };
+
+  const bindPress = (el, fn) => {
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (gameState === STATE.playing) castUltimate();
-    });
-  }
+      e.stopPropagation();
+      el.classList.add('pressed');
+      fn();
+      swallowClick();
+    }, { passive: false });
+    const clear = () => el.classList.remove('pressed');
+    el.addEventListener('pointerup', clear);
+    el.addEventListener('pointercancel', clear);
+    el.addEventListener('pointerleave', clear);
+  };
+
+  // 武器商店（兑换商城）
+  bindPress($('btn-shop'), () => {
+    if (gameState === STATE.playing) toggleShop();
+  });
+
+  // 大招
+  bindPress($('btn-ult'), () => {
+    if (gameState === STATE.playing) castUltimate();
+  });
 
   // 切枪
-  const swapBtn = $('btn-swap');
-  if (swapBtn) {
-    swapBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (gameState === STATE.playing) cycleWeapon(1);
-    });
-  }
+  bindPress($('btn-swap'), () => {
+    if (gameState === STATE.playing) cycleWeapon(1);
+  });
 
   // 暂停
-  const pauseBtn = $('btn-pause');
-  if (pauseBtn) {
-    pauseBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (gameState === STATE.playing) pauseGame();
-    });
-  }
+  bindPress($('btn-pause'), () => {
+    if (gameState === STATE.playing) pauseGame();
+  });
 }
 
 // 竖屏遮罩：用 JS 判断宽高（比纯 CSS orientation 查询可靠，兼容各种手机内置浏览器）
@@ -4662,7 +4737,7 @@ function startGame() {
   startWave(1);
 
   setTimeout(() => {
-    $('game-canvas').requestPointerLock();
+    if (!IS_TOUCH) $('game-canvas').requestPointerLock();
   }, 100);
 }
 
@@ -4677,7 +4752,7 @@ function resumeGame() {
   if (gameState !== STATE.paused) return;
   gameState = STATE.playing;
   $('pause-panel').classList.add('hidden');
-  if (!shopOpen) {
+  if (!shopOpen && !IS_TOUCH) {
     try { $('game-canvas').requestPointerLock(); } catch(e) {}
   }
 }
