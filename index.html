@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>霓虹竞技场 · FPS v1.6.0 触屏强化版</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
@@ -35,6 +35,7 @@
     pointer-events: none;
     z-index: 10;
   }
+  #hud.hidden { display: none; }
 
   /* 准星 */
   #crosshair {
@@ -717,40 +718,171 @@
     #boss-panel { width: 300px; }
     #boss-warning { font-size: 32px; }
   }
-  /* ===== v1.6.0 触屏按钮 ===== */
-  #touch-hud {
-    position: fixed;
-    right: 18px; bottom: 110px;
-    display: none;
-    flex-direction: column;
-    gap: 14px;
-    z-index: 40;
-    pointer-events: auto;
+  /* ===== v1.6.0 触屏虚拟摇杆 & 按键 ===== */
+  #touch-controls { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    #touch-controls { display: block; }
+    /* 触屏下把大招条挪到左上，免得被右下按键挡住 */
+    #ult-panel {
+      bottom: auto;
+      top: 118px;
+      left: 24px;
+      right: auto;
+      text-align: left;
+    }
+    #minimap { width: 96px; height: 96px; top: 92px; right: 12px; }
   }
-  #touch-hud button {
-    width: 64px; height: 64px;
+
+  #vjoy {
+    position: fixed;
+    left: calc(22px + env(safe-area-inset-left, 0px));
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    width: 136px;
+    height: 136px;
     border-radius: 50%;
-    border: 2px solid rgba(0, 255, 200, .55);
-    background: rgba(0, 20, 30, .45);
+    border: 2px solid rgba(0, 255, 200, .35);
+    background: radial-gradient(circle at center, rgba(0, 255, 200, .10), rgba(0, 10, 16, .38) 72%);
+    box-shadow: 0 0 18px rgba(0, 255, 200, .12), inset 0 0 18px rgba(0, 255, 200, .08);
+    pointer-events: auto;
+    touch-action: none;
+    z-index: 45;
+  }
+  #vjoy-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 255, 200, .8);
+    background: radial-gradient(circle at 35% 30%, rgba(0, 255, 200, .55), rgba(0, 40, 46, .88));
+    box-shadow: 0 0 12px rgba(0, 255, 200, .45);
+    will-change: transform;
+  }
+  #vjoy.active { border-color: rgba(0, 255, 200, .8); }
+  #vjoy.active #vjoy-knob { box-shadow: 0 0 18px rgba(0, 255, 200, .85); }
+
+  #touch-actions {
+    position: fixed;
+    right: calc(20px + env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    grid-template-rows: repeat(2, auto);
+    gap: 10px;
+    align-items: center;
+    justify-items: center;
+    pointer-events: none;
+    z-index: 46;
+  }
+  .tbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 255, 200, .5);
+    background: rgba(0, 20, 30, .5);
     color: #7fffe0;
-    font-size: 24px;
+    font-size: 22px;
     line-height: 1;
     padding: 0;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    touch-action: manipulation;
+    pointer-events: auto;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  #touch-hud button:active {
-    background: rgba(0, 255, 200, .3);
-    transform: scale(.94);
+  .tbtn:active,
+  .tbtn.pressed {
+    background: rgba(0, 255, 200, .28);
+    transform: scale(.93);
   }
-  @media (hover: none) and (pointer: coarse) {
-    #touch-hud { display: flex; }
+  #btn-ult { grid-column: 2; grid-row: 1; }
+  #btn-pause { grid-column: 3; grid-row: 1; }
+  #btn-swap { grid-column: 1; grid-row: 2; }
+  #btn-jump { grid-column: 2; grid-row: 2; }
+  #btn-fire {
+    grid-column: 3;
+    grid-row: 2;
+    width: 84px;
+    height: 84px;
+    font-size: 30px;
+    border: 2px solid rgba(255, 60, 120, .75);
+    background: rgba(40, 6, 22, .5);
+    color: #ff7fae;
+    box-shadow: 0 0 18px rgba(255, 60, 120, .25);
+  }
+  #btn-fire:active,
+  #btn-fire.pressed {
+    background: rgba(255, 60, 120, .32);
+    box-shadow: 0 0 26px rgba(255, 60, 120, .55);
+  }
+  #btn-ult.ready {
+    border-color: rgba(255, 0, 255, .9);
+    color: #ff9bff;
+    box-shadow: 0 0 18px rgba(255, 0, 255, .55);
+    animation: ultPulse 1s infinite alternate;
+  }
+  @keyframes ultPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+
+  /* ===== v1.6.0 默认横屏：竖屏遮罩 ===== */
+  #rotate-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(6, 8, 16, .95);
+    color: #7fffe0;
+    text-align: center;
+    padding: 24px;
+  }
+  #rotate-mask .rot-phone {
+    width: 44px;
+    height: 76px;
+    border: 4px solid #7fffe0;
+    border-radius: 10px;
+    position: relative;
+    box-shadow: 0 0 16px rgba(0, 255, 200, .35);
+    animation: rotPhone 1.6s ease-in-out infinite;
+  }
+  #rotate-mask .rot-phone::after {
+    content: "";
+    position: absolute;
+    inset: 7px 5px;
+    border-radius: 4px;
+    background: rgba(0, 255, 200, .22);
+  }
+  #rotate-mask .rot-title {
+    font-size: 22px;
+    letter-spacing: 4px;
+  }
+  #rotate-mask .rot-sub {
+    font-size: 13px;
+    color: #6a8ca8;
+    letter-spacing: 1px;
+  }
+  @keyframes rotPhone {
+    0%, 30% { transform: rotate(0deg); }
+    70%, 100% { transform: rotate(90deg); }
+  }
+  /* 竖屏遮罩由 JS 控制显示（比纯 CSS orientation 查询更可靠，兼容各种手机 WebView） */
+  #rotate-mask.show { display: flex; }
+  /* 超矮横屏（如 568×320 老机型）：小地图会撞到按键，直接隐藏 */
+  @media (hover: none) and (pointer: coarse) and (max-height: 350px) {
+    #minimap { display: none; }
   }
   /* ===== v1.6.0 小地图 ===== */
   #minimap {
     position: absolute;
-    top: 18px;
+    top: 96px;
     right: 18px;
     width: 132px;
     height: 132px;
@@ -762,7 +894,7 @@
     z-index: 20;
   }
   @media (max-width: 700px) {
-    #minimap { width: 96px; height: 96px; top: 12px; right: 12px; }
+    #minimap { width: 96px; height: 96px; top: 92px; right: 12px; }
   }
   /* ===== v1.6.0 连杀播报 ===== */
   #kill-banner {
@@ -892,10 +1024,16 @@
 <div id="hud" class="hidden">
   <div id="crosshair"><span class="dot"></span></div>
 
-  <!-- v1.6.0 触屏按钮 -->
-  <div id="touch-hud">
-    <button id="touch-cycle" type="button" onclick="cycleWeapon(1)" aria-label="切换武器">🔄</button>
-    <button id="touch-pause" type="button" onclick="pauseGame()" aria-label="暂停">⏸</button>
+  <!-- v1.6.0 触屏虚拟摇杆 & 按键 -->
+  <div id="touch-controls">
+    <div id="vjoy" aria-label="移动摇杆"><div id="vjoy-knob"></div></div>
+    <div id="touch-actions">
+      <button id="btn-ult" class="tbtn" type="button" aria-label="大招">⚡</button>
+      <button id="btn-pause" class="tbtn" type="button" aria-label="暂停">⏸</button>
+      <button id="btn-swap" class="tbtn" type="button" aria-label="切换武器">🔁</button>
+      <button id="btn-jump" class="tbtn" type="button" aria-label="跳跃">⤒</button>
+      <button id="btn-fire" class="tbtn" type="button" aria-label="开火">◎</button>
+    </div>
   </div>
 
   <div id="score-panel">
@@ -959,7 +1097,7 @@
       <span style="color:#ffd166;">🔥 连击系统：连续击杀获得伤害加成！</span><br/>
       <span style="color:#ff7700;">👹 BOSS战：每5波出现巨型BOSS！</span><br/>
       <span style="color:#ff3366;">🚀 火箭筒：范围伤害，爆炸输出！</span><br/>
-      <span style="color:#00ff88;">📱 v1.6.0 触屏强化版：按住右半屏即开火 · 新增切枪/暂停按钮 · 卡顿自动降画质</span>
+      <span style="color:#00ff88;">📱 触屏虚拟按键：左下摇杆移动 · 右下 开火/跳跃/大招/切枪/暂停 · 默认横屏，竖屏会提示转屏</span>
     </div>
   </div>
 </div>
@@ -1037,7 +1175,7 @@
 <script>
 /* =========================================================
    霓虹竞技场 · FPS v1.6.0 触屏强化版 📱
-   新增：按住右半屏连发 / 触屏切枪暂停按钮 / 帧率自适应 / 准星开火反馈
+   触屏增强：虚拟摇杆 / 开火·跳跃·大招·切枪·暂停按键 / 默认横屏（竖屏遮罩 + 全屏锁横屏）
    历史：v1.5.0 兑换码系统 / v1.4.4 写实枪模+分类+Q/R换枪 / v1.4.3 音效+AI
    ========================================================= */
 
@@ -1107,6 +1245,7 @@ let ultCooldown = 0;
 let lowPerfMode = false;
 // ===== v1.6.0 触屏增强 / 自适应画质 =====
 let touchFiring = false;
+let uiFiring = false;   // v1.6.0：按住右下角开火按钮
 let fpsFrames = 0, fpsAccum = 0, fpsBadTicks = 0;
 const IS_TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const MAX_PIXEL_RATIO = IS_TOUCH ? 1.5 : 2;
@@ -2330,6 +2469,9 @@ function updateUltimateUI() {
   }
   const label = $('ult-status');
   if (label) label.textContent = ultimateEnergy >= ULTIMATE_COST ? '大招就绪! 按E释放' : '能量: ' + Math.floor(ultimateEnergy) + '%';
+  // v1.6.0：触屏大招按钮就绪高亮
+  const ultBtn = $('btn-ult');
+  if (ultBtn) ultBtn.classList.toggle('ready', ultimateEnergy >= ULTIMATE_COST);
 }
 
 function castUltimate() {
@@ -3368,6 +3510,14 @@ function checkCollision(x, z, radius) {
 }
 
 // ---------- 玩家移动 ----------
+// v1.6.0：跳跃抽成函数，键盘空格与触屏跳跃键共用
+function tryJump() {
+  if (gameState !== STATE.playing) return;
+  if (!player.onGround) return;
+  player.velocity.y = player.jumpSpeed;
+  player.onGround = false;
+}
+
 function updatePlayer(dt) {
   if (gameState !== STATE.playing) return;
 
@@ -3405,10 +3555,7 @@ function updatePlayer(dt) {
     player.position.z = newZ;
   }
 
-  if ((keys['Space']) && player.onGround) {
-    player.velocity.y = player.jumpSpeed;
-    player.onGround = false;
-  }
+  if (keys['Space']) tryJump();
 
   player.velocity.y -= 20 * dt;
   player.position.y += player.velocity.y * dt;
@@ -4065,7 +4212,7 @@ let joyVecX = 0, joyVecZ = 0;
 let mouseHeld = false;
 let autoFireTimer = null;
 function startAutoFire() {
-  if (!mouseHeld && !touchFiring) return;
+  if (!mouseHeld && !touchFiring && !uiFiring) return;
   if (gameState !== STATE.playing || shopOpen) return;
   if (player.isAuto) {
     try {
@@ -4166,21 +4313,13 @@ function setupInput() {
 
   let touchStartX = 0, touchStartY = 0;
   let touchId = null;
-  // 虚拟摇杆（左半屏移动）
-  // (joy变量已在全局声明，此处复用全局)
+  // v1.6.0：移动改由左下角可见虚拟摇杆负责（见 setupVirtualControls）
+  // 这里只管右半屏：拖动转头 + 按住开火（兼容旧操作习惯）
   canvas.addEventListener('touchstart', (e) => {
     if (gameState !== STATE.playing) return;
     for (let i = 0; i < e.touches.length; i++) {
       const t = e.touches[i];
-      // 左半屏 = 移动摇杆；右半屏 = 转头
-      if (t.clientX < window.innerWidth / 2 && joyId === null) {
-        joyId = t.identifier;
-        joyActive = true;
-        joyCenterX = t.clientX;
-        joyCenterY = t.clientY;
-        joyVecX = 0;
-        joyVecZ = 0;
-      } else if (touchId === null && t.clientX >= window.innerWidth / 2) {
+      if (touchId === null && t.clientX >= window.innerWidth / 2) {
         touchId = t.identifier;
         touchStartX = t.clientX;
         touchStartY = t.clientY;
@@ -4200,19 +4339,6 @@ function setupInput() {
     e.preventDefault();
     for (let i = 0; i < e.touches.length; i++) {
       const t = e.touches[i];
-      // 摇杆移动
-      if (t.identifier === joyId) {
-        const dx = t.clientX - joyCenterX;
-        const dy = t.clientY - joyCenterY;
-        // 归一化到 -1 ~ 1（摇杆半径60px）
-        const maxR = 60;
-        const len = Math.sqrt(dx*dx + dy*dy);
-        const clamped = Math.min(len, maxR) / maxR;
-        if (len > 0) {
-          joyVecX = (dx / len) * clamped;
-          joyVecZ = (dy / len) * clamped;
-        }
-      }
       // 转头
       if (t.identifier === touchId) {
         const dx = t.clientX - touchStartX;
@@ -4234,16 +4360,184 @@ function setupInput() {
         touchFiring = false;
         stopAutoFire();
       }
-      if (e.changedTouches[i].identifier === joyId) {
-        joyId = null;
-        joyActive = false;
-        joyVecX = 0;
-        joyVecZ = 0;
-      }
     }
+  });
+  canvas.addEventListener('touchcancel', (e) => {
+    touchId = null;
+    touchFiring = false;
+    stopAutoFire();
   });
 
   // v1.6.0：双击开火已移除（改为按住右半屏即开火，见 touchstart）
+}
+
+// ---------- v1.6.0 触屏虚拟摇杆 & 按键 ----------
+function setupVirtualControls() {
+  if (!IS_TOUCH) return;
+  const vjoy = $('vjoy');
+  const knob = $('vjoy-knob');
+  if (!vjoy || !knob) return;
+
+  const JOY_MAX = 38;        // 摇杆最大位移 px（外圈半径 68 - 内圈半径 28 - 余量）
+  const JOY_DEAD = 0.12;     // 死区，防手指微抖
+  let vjoyPointerId = null;
+
+  const resetJoy = () => {
+    vjoyPointerId = null;
+    joyActive = false;
+    joyId = null;
+    joyVecX = 0;
+    joyVecZ = 0;
+    knob.style.transform = 'translate(0px, 0px)';
+    vjoy.classList.remove('active');
+  };
+
+  const updateJoy = (clientX, clientY) => {
+    const rect = vjoy.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    if (!len) { joyVecX = 0; joyVecZ = 0; return; }
+    const clamped = Math.min(len, JOY_MAX);
+    const nx = dx / len, ny = dy / len;
+    knob.style.transform = 'translate(' + (nx * clamped).toFixed(1) + 'px, ' + (ny * clamped).toFixed(1) + 'px)';
+    const strength = clamped / JOY_MAX;
+    if (strength < JOY_DEAD) { joyVecX = 0; joyVecZ = 0; return; }
+    joyVecX = nx * strength;
+    joyVecZ = ny * strength;
+  };
+
+  vjoy.addEventListener('pointerdown', (e) => {
+    if (gameState !== STATE.playing) return;
+    e.preventDefault();
+    vjoyPointerId = e.pointerId;
+    try { vjoy.setPointerCapture(e.pointerId); } catch (err) {}
+    joyActive = true;
+    joyId = e.pointerId;
+    vjoy.classList.add('active');
+    updateJoy(e.clientX, e.clientY);
+  });
+  vjoy.addEventListener('pointermove', (e) => {
+    if (vjoyPointerId !== e.pointerId) return;
+    e.preventDefault();
+    updateJoy(e.clientX, e.clientY);
+  });
+  const endJoy = (e) => {
+    if (vjoyPointerId !== e.pointerId) return;
+    resetJoy();
+  };
+  vjoy.addEventListener('pointerup', endJoy);
+  vjoy.addEventListener('pointercancel', endJoy);
+  vjoy.addEventListener('lostpointercapture', endJoy);
+
+  // 开火按钮：按住连发（自动武器）或点一下打一发（单发武器）
+  const fireBtn = $('btn-fire');
+  if (fireBtn) {
+    const startFire = (e) => {
+      e.preventDefault();
+      if (gameState !== STATE.playing || shopOpen) return;
+      fireBtn.classList.add('pressed');
+      if (player.isAuto) {
+        uiFiring = true;
+        if (autoFireTimer) { clearTimeout(autoFireTimer); autoFireTimer = null; }
+        try { shoot(); } catch (err) { console.log('BTN-SHOT-ERR: ' + err.message); }
+        autoFireTimer = setTimeout(startAutoFire, player.fireRate);
+      } else {
+        try { shoot(); } catch (err) { console.log('BTN-SHOT-ERR: ' + err.message); }
+      }
+    };
+    const stopFire = () => {
+      fireBtn.classList.remove('pressed');
+      if (uiFiring) {
+        uiFiring = false;
+        if (!mouseHeld && !touchFiring) stopAutoFire();
+      }
+    };
+    fireBtn.addEventListener('pointerdown', startFire);
+    fireBtn.addEventListener('pointerup', stopFire);
+    fireBtn.addEventListener('pointercancel', stopFire);
+    fireBtn.addEventListener('pointerleave', stopFire);
+    fireBtn.addEventListener('lostpointercapture', stopFire);
+  }
+
+  // 跳跃：按下瞬间跳一次
+  const jumpBtn = $('btn-jump');
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      jumpBtn.classList.add('pressed');
+      tryJump();
+    });
+    const endJump = () => jumpBtn.classList.remove('pressed');
+    jumpBtn.addEventListener('pointerup', endJump);
+    jumpBtn.addEventListener('pointercancel', endJump);
+    jumpBtn.addEventListener('pointerleave', endJump);
+  }
+
+  // 大招
+  const ultBtn = $('btn-ult');
+  if (ultBtn) {
+    ultBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (gameState === STATE.playing) castUltimate();
+    });
+  }
+
+  // 切枪
+  const swapBtn = $('btn-swap');
+  if (swapBtn) {
+    swapBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (gameState === STATE.playing) cycleWeapon(1);
+    });
+  }
+
+  // 暂停
+  const pauseBtn = $('btn-pause');
+  if (pauseBtn) {
+    pauseBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (gameState === STATE.playing) pauseGame();
+    });
+  }
+}
+
+// 竖屏遮罩：用 JS 判断宽高（比纯 CSS orientation 查询可靠，兼容各种手机内置浏览器）
+let _rotateCheckTimer = null;
+function updateOrientationMask() {
+  const mask = document.getElementById('rotate-mask');
+  if (!mask) return;
+  const portrait = window.innerHeight > window.innerWidth;
+  mask.classList.toggle('show', IS_TOUCH && portrait);
+}
+function onViewportChange() {
+  updateOrientationMask();
+  // 转屏后部分手机浏览器的窗口尺寸更新有延迟，稍后再修一次画布尺寸，避免画面卡在旧尺寸
+  clearTimeout(_rotateCheckTimer);
+  _rotateCheckTimer = setTimeout(() => {
+    updateOrientationMask();
+    try { onResize(); } catch (e) {}
+  }, 250);
+}
+
+// v1.6.0：默认横屏——进游戏时尝试全屏 + 锁横屏（不支持的浏览器静默失败，由竖屏遮罩兜底）
+function lockLandscape() {
+  if (!IS_TOUCH) return;
+  try {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    const p = req.call(el);
+    if (p && p.then) {
+      p.then(() => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      }).catch(() => {});
+    }
+  } catch (e) {}
 }
 
 function updateCameraRotation() {
@@ -4256,6 +4550,7 @@ function updateCameraRotation() {
 function startGame() {
   initAudio();
   resumeAudio();
+  lockLandscape(); // v1.6.0：触屏设备尝试全屏 + 锁横屏
   score = 0;
   hp = maxHp;
   wave = 0;
@@ -4453,6 +4748,10 @@ function fakeLoading() {
 function init() {
   initThree();
   setupInput();
+  setupVirtualControls();
+  window.addEventListener('orientationchange', onViewportChange);
+  window.addEventListener('resize', updateOrientationMask);
+  updateOrientationMask();
   fakeLoading();
   animate();
 
@@ -4503,6 +4802,13 @@ if (typeof THREE !== 'undefined') {
     <div id="cgb-hint"></div>
     <button id="cgb-confirm" type="button" disabled onclick="hideCodegunWarning()">我已阅读并知晓</button>
   </div>
+</div>
+
+<!-- v1.6.0 竖屏提示：请横屏游玩 -->
+<div id="rotate-mask">
+  <div class="rot-phone"></div>
+  <div class="rot-title">请横屏游玩</div>
+  <div class="rot-sub">把手机横过来，画面会自动适配</div>
 </div>
 
 </body>
