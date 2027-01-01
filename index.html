@@ -1628,7 +1628,9 @@ function loadSaveData() {
     if (savedWeapons) {
       const parsed = JSON.parse(savedWeapons);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        ownedWeapons = parsed;
+        let hasCodeProof = false;
+        try { hasCodeProof = localStorage.getItem('neonArena_codeUnlocked') === '1'; } catch(e) {}
+        ownedWeapons = hasCodeProof ? parsed : parsed.filter(x => x !== 'codegun');
       }
     }
   } catch(e) {}
@@ -2136,7 +2138,7 @@ function buildGunModel(weaponId) {
     if (neonGun) {
       neonGun.traverse(o => { if (o.isMesh) o.castShadow = true; });
       gunGroup.add(neonGun);
-      const mz = new THREE.Object3D();
+      const mz = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.03), new THREE.MeshBasicMaterial({ color: 0x00f0ff }));
       mz.name = 'muzzle';
       const mzZ = (window.NEON_GUN_MUZZLE && NEON_GUN_MUZZLE[wid] !== undefined) ? NEON_GUN_MUZZLE[wid] : -0.45;
       mz.position.set(0, 0.02, mzZ);
@@ -2897,7 +2899,9 @@ function renderShop() {
         <div class="shop-desc">${w.desc} | 伤害${w.damage} 射速${w.rateText || Math.round(1000/w.fireRate)}/s</div>
         ${owned
           ? (current ? '' : `<button class="btn btn-sm" onclick="equipWeapon('${id}')">装备</button>`)
-          : `<button class="btn btn-sm ${id === 'rocket' ? 'btn-warning' : ''}" onclick="buyWeapon('${id}')">购买 ${w.cost} 分</button>`}
+          : (id === 'codegun'
+            ? `<button class="btn btn-sm" onclick="openCodeModal()">🎁 输入兑换码解锁</button>`
+            : `<button class="btn btn-sm ${id === 'rocket' ? 'btn-warning' : ''}" onclick="buyWeapon('${id}')">购买 ${w.cost} 分</button>`)}
       `;
       list.appendChild(div);
     }
@@ -2909,6 +2913,11 @@ function renderShop() {
 function buyWeapon(id) {
   const w = WEAPONS[id];
   if (!w || ownedWeapons.includes(id)) return;
+  // v1.6.1 修复：隐藏武器只能靠兑换码解锁，禁止商城零元购绕过校验
+  if (id === 'codegun') {
+    showToast('🔒 这把武器只能用兑换码解锁');
+    return;
+  }
   if (score < w.cost) {
     showToast('❌ 分数不够! 还需要 ' + (w.cost - score));
     return;
@@ -3014,6 +3023,7 @@ function redeemCode() {
   if (_ckHash(code) === CODE_CHECK) {
     if (!ownedWeapons.includes('codegun')) {
       ownedWeapons.push('codegun');
+      try { localStorage.setItem('neonArena_codeUnlocked', '1'); } catch(e) {}
       saveWeapons();
       hint.style.color = '#00ff88';
       hint.textContent = '🎉 兑换成功！获得「LJY生日特别版」！去商城看看吧！';
