@@ -1031,6 +1031,28 @@
     #shop-list { max-height: none !important; min-height: 96px; }
     .shop-item { padding: 6px 10px; margin: 5px 0; }
   }
+
+
+  /* ===== 可打开的大地图（TAB） ===== */
+  #bigmap-overlay {
+    position: fixed; inset: 0; z-index: 999; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(2, 6, 14, 0.82); backdrop-filter: blur(3px);
+  }
+  #bigmap-overlay.show { display: flex; }
+  #bigmap-box {
+    background: rgba(5, 12, 22, 0.96); border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 12px; padding: 14px 16px 16px; box-shadow: 0 0 34px rgba(0, 240, 255, 0.25);
+    max-width: 92vw; max-height: 94vh;
+  }
+  #bigmap-title {
+    color: #7fe9ff; font-size: 15px; letter-spacing: 2px; text-align: center;
+    margin-bottom: 8px; font-family: "Microsoft YaHei", sans-serif;
+  }
+  #bigmap-canvas {
+    display: block; width: min(76vh, 86vw); height: min(76vh, 86vw);
+    border-radius: 8px; background: #040a12;
+  }
 </style>
 </head>
 <body>
@@ -1087,6 +1109,7 @@
 
   <!-- v1.6.0 小地图 -->
   <canvas id="minimap" width="160" height="160"></canvas>
+
 
   <!-- v1.6.0 连杀播报 / 身后预警 -->
   <div id="kill-banner"></div>
@@ -1220,6 +1243,7 @@
 
 <!-- Three.js CDN -->
 <script src="./js/three.min.js"></script>
+<script src="./js/neon_assets.js"></script>
 
 <script>
 /* =========================================================
@@ -1681,14 +1705,217 @@ function initThree() {
 }
 
 // ---------- 构建竞技场 ----------
+// ---------- Blender 生成模型加载（js/neon_assets.js） ----------
+if (!window.NEON_GUN_STYLE) {
+  window.NEON_GUN_STYLE = {
+    pistol:  { armor: 0x3a3f4a, dark: 0x17191f, glow: 0x00e5ff, wood: 0x6b4a2b },
+    g18:     { armor: 0x2d3138, dark: 0x14161a, glow: 0x00e5ff },
+    deagle:  { armor: 0x565c68, dark: 0x1b1e24, glow: 0x00d0ff },
+    smg:     { armor: 0x343945, dark: 0x15171d, glow: 0x00e5ff },
+    mp5:     { armor: 0x30343e, dark: 0x15171c, glow: 0x00e5ff },
+    mp7:     { armor: 0x2b2f38, dark: 0x14161b, glow: 0x00e5ff },
+    pp19:    { armor: 0x33373f, dark: 0x15171c, glow: 0x00e5ff, wood: 0x7a5227 },
+    shotgun: { armor: 0x3a3f48, dark: 0x17191d, glow: 0x00e5ff, wood: 0x7a5227 },
+    rifle:   { armor: 0x2b3038, dark: 0x14171c, glow: 0x00e5ff },
+    ak47:    { armor: 0x33373f, dark: 0x15171c, glow: 0x00e5ff, wood: 0x7a5227 },
+    mg:      { armor: 0x343840, dark: 0x15171c, glow: 0x00e5ff, wood: 0x7a5227 },
+    m249:    { armor: 0x33373f, dark: 0x16181d, glow: 0x00e5ff },
+    m250:    { armor: 0x2c3038, dark: 0x14161b, glow: 0x00e5ff },
+    sniper:  { armor: 0x39404a, dark: 0x15171c, glow: 0x00e5ff },
+    barrett: { armor: 0x3d434e, dark: 0x15171c, glow: 0x00e5ff },
+    plasma:  { armor: 0x1a3a4a, dark: 0x101820, glow: 0x00ccff },
+    railgun: { armor: 0x2a2a4a, dark: 0x141428, glow: 0x0088ff },
+    rocket:  { armor: 0x3a4a3a, dark: 0x161a16, glow: 0x00e5ff, wood: 0x6b4a2b },
+    codegun: { armor: 0xd4a017, dark: 0x3a2f14, glow: 0xffcc33, wood: 0x6b4a2b }
+  };
+}
+function neonMaterial(role, opts) {
+  opts = opts || {};
+  if (role === 'glow') {
+    return new THREE.MeshBasicMaterial({ color: opts.glow !== undefined ? opts.glow : 0x00f0ff });
+  }
+  if (role === 'armor') {
+    return new THREE.MeshStandardMaterial({
+      color: opts.armor !== undefined ? opts.armor : 0x3a4150,
+      emissive: opts.armorEmissive !== undefined ? opts.armorEmissive : 0x000000,
+      emissiveIntensity: opts.armorEmissive !== undefined ? 0.55 : 0.0,
+      metalness: 0.65, roughness: 0.38
+    });
+  }
+  if (role === 'dark') {
+    return new THREE.MeshStandardMaterial({
+      color: opts.dark !== undefined ? opts.dark : 0x15181e,
+      metalness: 0.75, roughness: 0.42
+    });
+  }
+  if (role === 'wood') {
+    return new THREE.MeshStandardMaterial({
+      color: opts.wood !== undefined ? opts.wood : 0x6b4a2b,
+      metalness: 0.1, roughness: 0.85
+    });
+  }
+  if (role === 'warhead') {
+    return new THREE.MeshStandardMaterial({ color: 0xbb2a1a, metalness: 0.4, roughness: 0.5 });
+  }
+  return new THREE.MeshStandardMaterial({ color: 0x3a4150, metalness: 0.6, roughness: 0.4 });
+}
+function buildNeonModel(name, opts) {
+  if (typeof NEON_MODELS === 'undefined' || !NEON_MODELS[name]) return null;
+  const def = NEON_MODELS[name];
+  const grp = new THREE.Group();
+  (def.nodes || []).forEach(nd => {
+    const nodeGrp = new THREE.Group();
+    nodeGrp.name = nd.name || '';
+    if (nd.t) nodeGrp.position.set(nd.t[0] || 0, nd.t[1] || 0, nd.t[2] || 0);
+    (nd.parts || []).forEach(p => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+      if (p.nor && p.nor.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(p.nor, 3));
+      else geo.computeVertexNormals();
+      geo.setIndex(p.idx);
+      const mesh = new THREE.Mesh(geo, neonMaterial(p.mat, opts));
+      mesh.castShadow = true;
+      mesh.userData.neonRole = p.mat;
+      nodeGrp.add(mesh);
+    });
+    grp.add(nodeGrp);
+  });
+  return grp;
+}
+
+// ---------- 迷宫 + 中央广场 ----------
+const MAZE_CELL = 4;
+const MAZE_N = 16;
+const wallColliders = [];
+const mazeWallRects = [];
+const mazeOpenCells = [];
+const wallHitMeshes = [];
+let mazeVWall = null, mazeHWall = null;
+
+function generateMaze() {
+  const N = MAZE_N;
+  const vWall = [], hWall = [];
+  for (let i = 0; i <= N; i++) vWall.push(new Array(N).fill(false));
+  for (let j = 0; j <= N; j++) hWall.push(new Array(N).fill(false));
+  for (let i = 1; i < N; i++) for (let j = 0; j < N; j++) vWall[i][j] = true;
+  for (let i = 0; i < N; i++) for (let j = 1; j < N; j++) hWall[j][i] = true;
+
+  const cellCenter = (i, j) => [-30 + i * 4, -30 + j * 4];
+  const isPlaza = (i, j) => { const c = cellCenter(i, j); return Math.abs(c[0]) <= 6 && Math.abs(c[1]) <= 6; };
+
+  mazeVWall = vWall; mazeHWall = hWall;
+  const visited = [];
+  for (let i = 0; i < N; i++) visited.push(new Array(N).fill(false));
+  const stack = [[8, 8]];
+  visited[8][8] = true;
+  while (stack.length) {
+    const cur = stack[stack.length - 1];
+    const ci = cur[0], cj = cur[1];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let k = dirs.length - 1; k > 0; k--) {
+      const r = Math.floor(Math.random() * (k + 1));
+      const t = dirs[k]; dirs[k] = dirs[r]; dirs[r] = t;
+    }
+    let moved = false;
+    for (let d = 0; d < dirs.length; d++) {
+      const ni = ci + dirs[d][0], nj = cj + dirs[d][1];
+      if (ni < 0 || nj < 0 || ni >= N || nj >= N || visited[ni][nj]) continue;
+      if (dirs[d][0] === 1) vWall[ci + 1][cj] = false;
+      else if (dirs[d][0] === -1) vWall[ci][cj] = false;
+      else if (dirs[d][1] === 1) hWall[cj + 1][ci] = false;
+      else hWall[cj][ci] = false;
+      visited[ni][nj] = true;
+      stack.push([ni, nj]);
+      moved = true;
+      break;
+    }
+    if (!moved) stack.pop();
+  }
+
+  // 中央广场内的墙全部拆掉（保持大广场开阔）
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (!isPlaza(i, j)) continue;
+    if (i + 1 < N && isPlaza(i + 1, j)) vWall[i + 1][j] = false;
+    if (j + 1 < N && isPlaza(i, j + 1)) hWall[j + 1][i] = false;
+  }
+  // 广场四面各开一个入口
+  vWall[6][7] = false; vWall[10][7] = false;
+  hWall[6][7] = false; hWall[10][7] = false;
+
+  mazeWallRects.length = 0;
+  for (let i = 1; i < N; i++) for (let j = 0; j < N; j++) {
+    if (!vWall[i][j]) continue;
+    const c = cellCenter(i, j);
+    mazeWallRects.push({ x: -32 + i * 4, z: c[1], hx: 0.22, hz: 2.05, vertical: true });
+  }
+  for (let j = 1; j < N; j++) for (let i = 0; i < N; i++) {
+    if (!hWall[j][i]) continue;
+    const c = cellCenter(i, j);
+    mazeWallRects.push({ x: c[0], z: -32 + j * 4, hx: 2.05, hz: 0.22, vertical: false });
+  }
+  mazeOpenCells.length = 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    if (isPlaza(i, j)) continue;
+    const c = cellCenter(i, j);
+    mazeOpenCells.push([c[0], c[1]]);
+  }
+}
+
+function buildMaze(scene) {
+  generateMaze();
+  const wallGeo = new THREE.BoxGeometry(4.1, 3.2, 0.42);
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1f38, roughness: 0.45, metalness: 0.55,
+    emissive: 0x0a1638, emissiveIntensity: 0.6
+  });
+  const stripGeo = new THREE.BoxGeometry(4.06, 0.08, 0.14);
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  const bandGeo = new THREE.BoxGeometry(4.08, 0.09, 0.46);
+  const bandMat = new THREE.MeshBasicMaterial({ color: 0x00b8d4 });
+  const inst = new THREE.InstancedMesh(wallGeo, wallMat, mazeWallRects.length);
+  const strip = new THREE.InstancedMesh(stripGeo, stripMat, mazeWallRects.length);
+  const band = new THREE.InstancedMesh(bandGeo, bandMat, mazeWallRects.length);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < mazeWallRects.length; i++) {
+    const w = mazeWallRects[i];
+    wallColliders.push(w);
+    dummy.position.set(w.x, 1.6, w.z);
+    dummy.rotation.set(0, w.vertical ? Math.PI / 2 : 0, 0);
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(w.x, 3.24, w.z);
+    dummy.updateMatrix();
+    strip.setMatrixAt(i, dummy.matrix);
+    dummy.position.set(w.x, 2.15, w.z);
+    dummy.updateMatrix();
+    band.setMatrixAt(i, dummy.matrix);
+  }
+  inst.castShadow = true; inst.receiveShadow = true;
+  inst.instanceMatrix.needsUpdate = true;
+  strip.instanceMatrix.needsUpdate = true;
+  band.instanceMatrix.needsUpdate = true;
+  scene.add(inst);
+  scene.add(strip);
+  scene.add(band);
+  wallHitMeshes.push(inst);
+}
+
+function randomMazeSpawn() {
+  if (!mazeOpenCells.length) return null;
+  for (let k = 0; k < 50; k++) {
+    const c = mazeOpenCells[Math.floor(Math.random() * mazeOpenCells.length)];
+    const dx = c[0] - player.position.x, dz = c[1] - player.position.z;
+    if (dx * dx + dz * dz < 144) continue;
+    return c;
+  }
+  return mazeOpenCells[Math.floor(Math.random() * mazeOpenCells.length)];
+}
+
 function buildArena() {
   const floorGeo = new THREE.PlaneGeometry(ARENA_SIZE, ARENA_SIZE, 40, 40);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x0a0a18,
-    roughness: 0.6,
-    metalness: 0.3,
-    emissive: 0x001122,
-    emissiveIntensity: 0.3
+    color: 0x0a0a18, roughness: 0.6, metalness: 0.3,
+    emissive: 0x001122, emissiveIntensity: 0.3
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -1701,83 +1928,49 @@ function buildArena() {
   gridHelper.material.transparent = true;
   scene.add(gridHelper);
 
-  const wallMat = new THREE.MeshStandardMaterial({
-    color: 0x111122,
-    roughness: 0.4,
-    metalness: 0.6,
-    emissive: 0x002244,
-    emissiveIntensity: 0.5
-  });
-  const wallHeight = 5;
-  const wallThickness = 1;
-
-  const wallN = new THREE.Mesh(new THREE.BoxGeometry(ARENA_SIZE, wallHeight, wallThickness), wallMat);
-  wallN.position.set(0, wallHeight / 2, -ARENA_SIZE / 2);
-  wallN.receiveShadow = true;
-  scene.add(wallN);
-  addEdgeGlow(wallN, 'z', -1);
-
-  const wallS = new THREE.Mesh(new THREE.BoxGeometry(ARENA_SIZE, wallHeight, wallThickness), wallMat);
-  wallS.position.set(0, wallHeight / 2, ARENA_SIZE / 2);
-  wallS.receiveShadow = true;
-  scene.add(wallS);
-  addEdgeGlow(wallS, 'z', 1);
-
-  const wallE = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallHeight, ARENA_SIZE), wallMat);
-  wallE.position.set(ARENA_SIZE / 2, wallHeight / 2, 0);
-  wallE.receiveShadow = true;
-  scene.add(wallE);
-  addEdgeGlow(wallE, 'x', 1);
-
-  const wallW = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallHeight, ARENA_SIZE), wallMat);
-  wallW.position.set(-ARENA_SIZE / 2, wallHeight / 2, 0);
-  wallW.receiveShadow = true;
-  scene.add(wallW);
-  addEdgeGlow(wallW, 'x', -1);
-
-  // v1.6.0：柱子按网格铺开（抖动后 32~36 根），避免正中刷怪区
-  const pillarPositions = [];
-  const PILLAR_GRID = 6;        // 6×6 网格
-  const PILLAR_SPACING = 10;    // 间距 10 米
-  for (let ix = 0; ix < PILLAR_GRID; ix++) {
-    for (let iz = 0; iz < PILLAR_GRID; iz++) {
-      const bx = (ix - (PILLAR_GRID - 1) / 2) * PILLAR_SPACING;
-      const bz = (iz - (PILLAR_GRID - 1) / 2) * PILLAR_SPACING;
-      // v1.6.0-fix：先算抖动量，再用「抖动后」的坐标判断距离
-      // （原逻辑用未抖动坐标判断、抖动后落位，导致"中心 7 米留空"从未生效）
-      const px = bx + (Math.random() - 0.5) * 3.5;
-      const pz = bz + (Math.random() - 0.5) * 3.5;
-      if (Math.hypot(px, pz) < 7) continue;              // 中心 7 米留空，别堵出生点
-      if (Math.abs(px) > ARENA_SIZE / 2 - 3 || Math.abs(pz) > ARENA_SIZE / 2 - 3) continue;
-      pillarPositions.push([px, pz]);
+  // 外墙：Blender 生成的 8 米墙段拼一圈（每边 8 段 × 4 边 = 32 段）
+  const halfW = ARENA_SIZE / 2;
+  const wallsegProto = (typeof buildNeonModel === 'function') ? buildNeonModel('wallseg', { armor: 0x232842, dark: 0x11131f, glow: 0x00f0ff }) : null;
+  if (wallsegProto) {
+    const addSeg = (sx, sz, ry) => {
+      const seg = wallsegProto.clone();
+      seg.position.set(sx, 0, sz);
+      seg.rotation.y = ry;
+      seg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; wallHitMeshes.push(o); } });
+      scene.add(seg);
+    };
+    for (let k = 0; k < 8; k++) {
+      const off = -28 + k * 8;
+      addSeg(off, -halfW, 0);
+      addSeg(-off, halfW, Math.PI);
+      addSeg(halfW, off, Math.PI / 2);
+      addSeg(-halfW, -off, -Math.PI / 2);
     }
+  } else {
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x111122, roughness: 0.4, metalness: 0.6, emissive: 0x002244, emissiveIntensity: 0.5 });
+    const wallGeoX = new THREE.BoxGeometry(ARENA_SIZE, 5, 1);
+    const wallGeoZ = new THREE.BoxGeometry(1, 5, ARENA_SIZE);
+    const mk = (geo, x, z) => { const m = new THREE.Mesh(geo, wallMat); m.position.set(x, 2.5, z); scene.add(m); wallHitMeshes.push(m); };
+    mk(wallGeoX, 0, -halfW); mk(wallGeoX, 0, halfW);
+    mk(wallGeoZ, halfW, 0); mk(wallGeoZ, -halfW, 0);
   }
-  const pillarGeo = new THREE.CylinderGeometry(0.8, 1, 4, 8);
-  const pillarMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1a33,
-    roughness: 0.3,
-    metalness: 0.7,
-    emissive: 0x220044,
-    emissiveIntensity: 0.4
-  });
-  pillarPositions.forEach(([x, z]) => {
-    const hMul = 0.85 + Math.random() * 0.5;   // v1.6.0：高度 0.85~1.35 倍，看起来不呆板
-    const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-    pillar.position.set(x, 2 * hMul, z);
-    pillar.scale.y = hMul;
-    pillar.castShadow = true;
-    pillar.receiveShadow = true;
-    scene.add(pillar);
 
-    const ringGeo = new THREE.TorusGeometry(0.9, 0.08, 8, 16);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(x, 4.05 * hMul, z);
-    scene.add(ring);
+  // 中央广场地面光环标识（无碰撞）
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.5 });
+  const plazaRing = new THREE.Mesh(new THREE.RingGeometry(8.4, 8.8, 64), ringMat);
+  plazaRing.rotation.x = -Math.PI / 2;
+  plazaRing.position.y = 0.03;
+  scene.add(plazaRing);
+  const plazaRing2 = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.7, 40), ringMat);
+  plazaRing2.rotation.x = -Math.PI / 2;
+  plazaRing2.position.y = 0.03;
+  scene.add(plazaRing2);
+  const plMark = new THREE.Mesh(new THREE.BoxGeometry(16, 0.02, 16), new THREE.MeshBasicMaterial({ color: 0x0e3a4a, transparent: true, opacity: 0.28 }));
+  plMark.position.y = 0.02;
+  scene.add(plMark);
 
-    obstacles.push({ x, z, radius: 1.2 });
-  });
+  // 迷宫墙（中央广场之外）
+  buildMaze(scene);
 }
 
 function addEdgeGlow(wall, axis, side) {
@@ -1936,6 +2129,24 @@ function buildGunModel(weaponId) {
   const plastic = gunPlastic(0x23272c);
   const plastic2 = gunPlastic(0x1e2226);
   const accent = gunGlow(0x00f0ff);
+
+  // Blender 生成的高模枪械（19 把全走 neon_assets.js）
+  if (typeof buildNeonModel === 'function' && window.NEON_GUN_STYLE && window.NEON_GUN_STYLE[wid]) {
+    const neonGun = buildNeonModel(wid, window.NEON_GUN_STYLE[wid]);
+    if (neonGun) {
+      neonGun.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      gunGroup.add(neonGun);
+      const mz = new THREE.Object3D();
+      mz.name = 'muzzle';
+      const mzZ = (window.NEON_GUN_MUZZLE && NEON_GUN_MUZZLE[wid] !== undefined) ? NEON_GUN_MUZZLE[wid] : -0.45;
+      mz.position.set(0, 0.02, mzZ);
+      gunGroup.add(mz);
+      gunGroup.position.set(0.25, -0.2, -0.5);
+      camera.add(gunGroup);
+      scene.add(camera);
+      return;
+    }
+  }
 
   if (wid === 'pistol') {
     // M1911 风格：短套筒 + 外露枪管 + 斜握把
@@ -2163,6 +2374,23 @@ function spawnEnemy(x, z, type) {
   const eyeColor = (isShooter || isElite) ? 0xff2222 : 0xffff88;
   const baseColor = isElite ? 0xffd166 : (isShooter ? 0x00ffaa : 0xff3366);
 
+  // Blender 生成的战斗机器人（配色按怪类型染）
+  let neonBot = null;
+  let neonFlashMats = null;
+  if (typeof buildNeonModel === 'function') {
+    neonBot = buildNeonModel('enemy', { armor: bodyColor, armorEmissive: bodyEmissive, glow: eyeColor, dark: 0x14171f });
+    if (neonBot) {
+      neonFlashMats = [];
+      neonBot.traverse(o => { if (o.isMesh && o.userData.neonRole === 'armor') neonFlashMats.push(o.material); });
+      neonBot.userData.limbs = {
+        legL: neonBot.getObjectByName('legL'),
+        legR: neonBot.getObjectByName('legR'),
+        armL: neonBot.getObjectByName('armL'),
+        armR: neonBot.getObjectByName('armR')
+      };
+    }
+  }
+
   const bodyGeo = new THREE.OctahedronGeometry(0.7 * scale, 0);
   const bodyMat = new THREE.MeshStandardMaterial({
     color: bodyColor,
@@ -2174,7 +2402,18 @@ function spawnEnemy(x, z, type) {
   });
   const body = new THREE.Mesh(bodyGeo, bodyMat);
   body.position.y = 1 * scale;
-  body.castShadow = true;
+  if (neonBot) {
+    // 八面体只留作受击判定 + 上下浮动锚点，不渲染出来
+    body.material.transparent = true;
+    body.material.opacity = 0;
+    body.material.depthWrite = false;
+    body.castShadow = false;
+    neonBot.position.set(0, -1 * scale, 0);
+    neonBot.scale.setScalar(scale);
+    body.add(neonBot);
+  } else {
+    body.castShadow = true;
+  }
   group.add(body);
 
   const eyeGeo = new THREE.SphereGeometry(0.12 * scale, 8, 8);
@@ -2185,6 +2424,7 @@ function spawnEnemy(x, z, type) {
   const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
   eyeR.position.set(0.2 * scale, 1.1 * scale, -0.55 * scale);
   group.add(eyeR);
+  if (neonBot) { eyeL.visible = false; eyeR.visible = false; }
 
   const baseGeo = new THREE.TorusGeometry(0.5 * scale, 0.05, 8, 16);
   const baseMat = new THREE.MeshBasicMaterial({ color: baseColor });
@@ -2225,6 +2465,8 @@ function spawnEnemy(x, z, type) {
   const enemy = {
     mesh: group,
     body,
+    neonFlashMats: neonFlashMats,
+    limbs: neonBot ? neonBot.userData.limbs : null,
     base,
     type: t,
     // v1.6.0：血量改为指数增长（1.11^n，25 波后封顶），不再线性
@@ -2435,9 +2677,13 @@ function startWave(waveNum) {
 
     // v1.6.0：一次性全部生成（不再一只只慢慢刷）
     for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 22 + Math.random() * 6;   // 从更外圈刷出来
-      spawnEnemy(Math.cos(angle) * dist, Math.sin(angle) * dist, typeList[i]);
+      const pt = randomMazeSpawn();
+      if (pt) spawnEnemy(pt[0], pt[1], typeList[i]);
+      else {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 22 + Math.random() * 6;
+        spawnEnemy(Math.cos(angle) * dist, Math.sin(angle) * dist, typeList[i]);
+      }
     }
     waveSpawning = false;
   }
@@ -2453,12 +2699,7 @@ function spawnHealthPack() {
     z = (Math.random() * 2 - 1) * half;
     const dx = x - player.position.x, dz = z - player.position.z;
     if (dx*dx + dz*dz < 25) continue;
-    let blocked = false;
-    for (const obs of obstacles) {
-      const odx = x - obs.x, odz = z - obs.z;
-      if (odx*odx + odz*odz < (obs.radius + 1.2)*(obs.radius + 1.2)) { blocked = true; break; }
-    }
-    if (!blocked) { valid = true; break; }
+    if (!checkCollision(x, z, 0.9)) { valid = true; break; }
   }
   if (!valid) return;
 
@@ -2882,7 +3123,15 @@ function shoot() {
 
       const enemyBodies = enemies.map(e => e.body);
       const hits = raycaster2.intersectObjects(enemyBodies, false);
-      if (hits.length > 0) {
+      let wallBlocked = false;
+      if (wallHitMeshes.length) {
+        const wHits = raycaster2.intersectObjects(wallHitMeshes, false);
+        if (wHits.length && (hits.length === 0 || wHits[0].distance < hits[0].distance)) {
+          wallBlocked = true;
+          spawnHitSpark(wHits[0].point, 0x66ccff);
+        }
+      }
+      if (hits.length > 0 && !wallBlocked) {
         const hitBody = hits[0].object;
         const enemy = enemies.find(e => e.body === hitBody);
         if (enemy) {
@@ -3003,6 +3252,15 @@ function updateRockets(dt) {
           const dx = rocket.mesh.position.x - obs.x;
           const dz = rocket.mesh.position.z - obs.z;
           if (dx*dx + dz*dz < (obs.radius + 0.3) * (obs.radius + 0.3)) {
+            rocketExplode(rocket.mesh.position.clone(), rocket.damage);
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (!hit) {
+        for (const w of wallColliders) {
+          if (Math.abs(rocket.mesh.position.x - w.x) < w.hx + 0.25 && Math.abs(rocket.mesh.position.z - w.z) < w.hz + 0.25) {
             rocketExplode(rocket.mesh.position.clone(), rocket.damage);
             hit = true;
             break;
@@ -3256,9 +3514,11 @@ function damageEnemy(enemy, dmg, hitPoint) {
   const originalEmissive = enemy.body.material.emissive.getHex();
   enemy.body.material.emissive.setHex(0xffffff);
   enemy.body.material.emissiveIntensity = 1.5;
+  if (enemy.neonFlashMats) enemy.neonFlashMats.forEach(m => { m.emissive.setHex(0xffffff); m.emissiveIntensity = 1.4; });
   setTimeout(() => {
     enemy.body.material.emissive.setHex(originalEmissive);
     enemy.body.material.emissiveIntensity = enemy.isBoss ? 0.8 : 0.6;
+    if (enemy.neonFlashMats) enemy.neonFlashMats.forEach(m => { m.emissiveIntensity = 0.55; });
   }, 80);
 
   spawnHitParticles(hitPoint, 0xff8888);
@@ -3558,7 +3818,84 @@ function checkCollision(x, z, radius) {
       return true;
     }
   }
+  for (const w of wallColliders) {
+    if (Math.abs(x - w.x) < w.hx + radius && Math.abs(z - w.z) < w.hz + radius) return true;
+  }
   return false;
+}
+
+// ---------- 迷宫 BFS 寻路 + 视线判定（v1.6.1） ----------
+function mazeCellOf(x, z) {
+  return [
+    Math.max(0, Math.min(MAZE_N - 1, Math.round((x + 30) / MAZE_CELL))),
+    Math.max(0, Math.min(MAZE_N - 1, Math.round((z + 30) / MAZE_CELL)))
+  ];
+}
+function mazeCanPass(i1, j1, i2, j2) {
+  if (!mazeVWall || !mazeHWall) return true;
+  const di = i2 - i1, dj = j2 - j1;
+  if (Math.abs(di) + Math.abs(dj) !== 1) return false;
+  if (di === 1) return !mazeVWall[i2][j1];
+  if (di === -1) return !mazeVWall[i1][j1];
+  if (dj === 1) return !mazeHWall[j2][i1];
+  return !mazeHWall[j1][i1];
+}
+function mazePathStep(si, sj, ti, tj) {
+  const N = MAZE_N, total = N * N;
+  const prev = new Int16Array(total).fill(-1);
+  const seen = new Uint8Array(total);
+  const start = sj * N + si, goal = tj * N + ti;
+  const q = [start]; seen[start] = 1;
+  for (let head = 0; head < q.length; head++) {
+    const cur = q[head];
+    if (cur === goal) break;
+    const ci = cur % N, cj = (cur / N) | 0;
+    const nb = [[ci + 1, cj], [ci - 1, cj], [ci, cj + 1], [ci, cj - 1]];
+    for (let k = 0; k < 4; k++) {
+      const ni = nb[k][0], nj = nb[k][1];
+      if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+      const nx = nj * N + ni;
+      if (seen[nx] || !mazeCanPass(ci, cj, ni, nj)) continue;
+      seen[nx] = 1; prev[nx] = cur; q.push(nx);
+    }
+  }
+  if (!seen[goal]) return null;
+  let cur = goal;
+  while (prev[cur] !== -1 && prev[cur] !== start) cur = prev[cur];
+  return cur === start ? null : [cur % N, (cur / N) | 0];
+}
+function mazeNavDir(ex, ez, px, pz) {
+  if (!mazeVWall) return null;
+  const a = mazeCellOf(ex, ez), b = mazeCellOf(px, pz);
+  if (a[0] === b[0] && a[1] === b[1]) return null;
+  const step = mazePathStep(a[0], a[1], b[0], b[1]);
+  if (!step) return null;
+  const tx = -30 + step[0] * MAZE_CELL, tz = -30 + step[1] * MAZE_CELL;
+  const dx = tx - ex, dz = tz - ez, d = Math.hypot(dx, dz);
+  return d > 0.01 ? [dx / d, dz / d] : null;
+}
+function mazeHasLineOfSight(ex, ez, px, pz) {
+  if (!wallColliders.length) return true;
+  const dx = px - ex, dz = pz - ez, len = Math.hypot(dx, dz);
+  const steps = Math.ceil(len / 0.35);
+  for (let s = 1; s < steps; s++) {
+    const t = s / steps;
+    if (wallHitPoint(ex + dx * t, ez + dz * t, 0.05)) return false;
+  }
+  return true;
+}
+
+function wallHitPoint(x, z, radius) {
+  for (const w of wallColliders) {
+    if (Math.abs(x - w.x) < w.hx + radius && Math.abs(z - w.z) < w.hz + radius) return true;
+  }
+  return false;
+}
+function resolveWallMove(oldX, oldZ, newX, newZ, radius) {
+  if (!wallHitPoint(newX, newZ, radius)) return [newX, newZ];
+  if (!wallHitPoint(newX, oldZ, radius)) return [newX, oldZ];
+  if (!wallHitPoint(oldX, newZ, radius)) return [oldX, newZ];
+  return [oldX, oldZ];
 }
 
 // ---------- 玩家移动 ----------
@@ -3636,11 +3973,30 @@ function updateEnemies(dt) {
   }
 
   for (const enemy of enemies) {
+    const prevEX = enemy.mesh.position.x, prevEZ = enemy.mesh.position.z;
     const dir = new THREE.Vector3();
     dir.subVectors(player.position, enemy.mesh.position);
     dir.y = 0;
     const dist = dir.length();
     dir.normalize();
+    const faceX = dir.x, faceZ = dir.z;
+    // v1.6.1：迷宫内 BFS 寻路，避免敌人直线撞墙卡死
+    enemy.navTimer = (enemy.navTimer || 0) - dt;
+    if (enemy.navTimer <= 0) {
+      enemy.navDir = mazeNavDir(enemy.mesh.position.x, enemy.mesh.position.z, player.position.x, player.position.z);
+      enemy.navTimer = 0.25 + Math.random() * 0.15;
+    }
+    if (enemy.navDir) dir.set(enemy.navDir[0], 0, enemy.navDir[1]);
+
+    // 机器人走路摆腿摆臂
+    if (enemy.limbs) {
+      const sw = Math.sin(performance.now() * 0.009 + enemy.bobPhase) * 0.55;
+      const L = enemy.limbs;
+      if (L.legL) L.legL.rotation.x = sw;
+      if (L.legR) L.legR.rotation.x = -sw;
+      if (L.armL) L.armL.rotation.x = -sw * 0.7;
+      if (L.armR) L.armR.rotation.x = sw * 0.7;
+    }
 
     if (enemy.isBoss) {
       // BOSS特殊AI
@@ -3733,7 +4089,17 @@ function updateEnemies(dt) {
       }
     }
 
-    enemy.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+    // 迷宫墙体阻挡（含滑动：X/Z 轴分开试）
+    {
+      const er = enemy.radius || 0.8;
+      if (wallHitPoint(enemy.mesh.position.x, enemy.mesh.position.z, er)) {
+        const solved = resolveWallMove(prevEX, prevEZ, enemy.mesh.position.x, enemy.mesh.position.z, er);
+        enemy.mesh.position.x = solved[0];
+        enemy.mesh.position.z = solved[1];
+      }
+    }
+
+    enemy.mesh.rotation.y = Math.atan2(faceX, faceZ);
 
     enemy.bobPhase += dt * 2;
     enemy.body.position.y = (enemy.isBoss ? 2.5 : 1 * (enemy.type === 'elite' ? 1.4 : 1)) + Math.sin(enemy.bobPhase) * 0.15;
@@ -3790,7 +4156,7 @@ function updateShooterAI(enemy, dir, dist, dt) {
 
   // 射击：有视线 + 冷却到
   enemy.shootCooldown -= dt;
-  if (enemy.shootCooldown <= 0 && dist < 18) {
+  if (enemy.shootCooldown <= 0 && dist < 18 && mazeHasLineOfSight(enemy.mesh.position.x, enemy.mesh.position.z, player.position.x, player.position.z)) {
     const from = enemy.mesh.position.clone();
     from.y += 1.1;
     const toPlayer = new THREE.Vector3().subVectors(player.position, from);
@@ -3980,23 +4346,18 @@ function updateBossAI(boss, dir, dist, dt) {
 let animFrameId = null;
 // ===== v1.6.0 小地图（俯视雷达）=====
 let _mmCanvas = null, _mmCtx = null, _mmTick = 0;
-function drawMinimap() {
-  if (!_mmCanvas) {
-    _mmCanvas = document.getElementById('minimap');
-    if (!_mmCanvas) return;
-    _mmCtx = _mmCanvas.getContext('2d');
-  }
-  const ctx = _mmCtx;
-  const W = _mmCanvas.width, H = _mmCanvas.height;
+let bigMapOpen = false;
+let _bmCanvas = null, _bmCtx = null;
+
+function drawArenaMap(ctx, W, H, big) {
   const sc = W / ARENA_SIZE;
   const toS = (x, z) => [(x + ARENA_SIZE / 2) * sc, (z + ARENA_SIZE / 2) * sc];
-
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(0, 8, 16, 0.45)';
+  ctx.fillStyle = big ? 'rgba(4, 10, 18, 0.96)' : 'rgba(0, 8, 16, 0.45)';
   ctx.fillRect(0, 0, W, H);
 
   // 网格
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.10)';
+  ctx.strokeStyle = big ? 'rgba(0, 240, 255, 0.10)' : 'rgba(0, 240, 255, 0.10)';
   ctx.lineWidth = 1;
   for (let i = 1; i < 4; i++) {
     const p = (W / 4) * i;
@@ -4004,25 +4365,49 @@ function drawMinimap() {
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(W, p); ctx.stroke();
   }
 
-  // 柱子
+  // 中央广场
+  const [p0x, p0y] = toS(-8, -8);
+  const [p1x, p1y] = toS(8, 8);
+  ctx.fillStyle = 'rgba(0, 200, 255, 0.10)';
+  ctx.fillRect(p0x, p0y, p1x - p0x, p1y - p0y);
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+  ctx.lineWidth = big ? 1.5 : 1;
+  ctx.strokeRect(p0x, p0y, p1x - p0x, p1y - p0y);
+  if (big) {
+    ctx.fillStyle = 'rgba(120, 230, 255, 0.55)';
+    ctx.font = '14px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('中央广场', W / 2, H / 2 + 5);
+  }
+
+  // 迷宫墙
+  ctx.fillStyle = big ? 'rgba(0, 235, 255, 0.78)' : 'rgba(0, 210, 255, 0.62)';
+  for (const w of mazeWallRects) {
+    const x0 = (w.x - w.hx + ARENA_SIZE / 2) * sc;
+    const y0 = (w.z - w.hz + ARENA_SIZE / 2) * sc;
+    ctx.fillRect(x0, y0, w.hx * 2 * sc, w.hz * 2 * sc);
+  }
+
+  // 柱子（备用）
   ctx.fillStyle = 'rgba(130, 150, 210, 0.5)';
   for (const o of obstacles) {
     const [sx, sy] = toS(o.x, o.z);
-    ctx.beginPath(); ctx.arc(sx, sy, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, big ? 4 : 1.8, 0, Math.PI * 2); ctx.fill();
   }
 
   // 敌人
   for (const e of enemies) {
     const [sx, sy] = toS(e.mesh.position.x, e.mesh.position.z);
+    const rMul = big ? 1.9 : 1;
     if (e.isBoss) {
       ctx.fillStyle = '#ff7700';
-      ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 4 * rMul, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(255, 150, 0, 0.55)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(sx, sy, 7.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx, sy, 7.5 * rMul, 0, Math.PI * 2); ctx.stroke();
     } else {
-      ctx.fillStyle = e.type === 'shooter' ? '#00ffcc' : '#ff3366';
-      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = e.type === 'shooter' ? '#00ffcc' : (e.type === 'elite' ? '#ffd166' : '#ff3366');
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2 * rMul, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -4033,13 +4418,39 @@ function drawMinimap() {
   ctx.translate(px, py);
   ctx.rotate(Math.atan2(fz, fx));
   ctx.fillStyle = '#ffffff';
+  const ar = big ? 1.8 : 1;
   ctx.beginPath();
-  ctx.moveTo(7, 0);
-  ctx.lineTo(-5, 4.5);
-  ctx.lineTo(-5, -4.5);
+  ctx.moveTo(7 * ar, 0);
+  ctx.lineTo(-5 * ar, 4.5 * ar);
+  ctx.lineTo(-5 * ar, -4.5 * ar);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+}
+
+function drawMinimap() {
+  if (!_mmCanvas) {
+    _mmCanvas = document.getElementById('minimap');
+    if (!_mmCanvas) return;
+    _mmCtx = _mmCanvas.getContext('2d');
+  }
+  drawArenaMap(_mmCtx, _mmCanvas.width, _mmCanvas.height, false);
+}
+
+function drawBigMap() {
+  if (!_bmCanvas) {
+    _bmCanvas = document.getElementById('bigmap-canvas');
+    if (!_bmCanvas) return;
+    _bmCtx = _bmCanvas.getContext('2d');
+  }
+  drawArenaMap(_bmCtx, _bmCanvas.width, _bmCanvas.height, true);
+}
+
+function toggleBigMap() {
+  bigMapOpen = !bigMapOpen;
+  const el = document.getElementById('bigmap-overlay');
+  if (el) el.classList.toggle('show', bigMapOpen);
+  if (bigMapOpen) drawBigMap();
 }
 
 // ===== v1.6.0 连杀播报 =====
@@ -4182,6 +4593,7 @@ function animate() {
 
   // 小地图（每 3 帧刷新一次，省性能）
   if ((_mmTick++ % 3) === 0) drawMinimap();
+  if (bigMapOpen && (_mmTick % 3) === 0) drawBigMap();
   // 身后预警（每 5 帧算一次）
   if ((_dangerTick++ % 5) === 0) updateDangerVignette();
 
@@ -4303,6 +4715,10 @@ function setupInput() {
     if (e.code === 'KeyQ' && gameState === STATE.playing) cycleWeapon(-1);
     if (e.code === 'KeyR' && gameState === STATE.playing) cycleWeapon(1);
     if (e.code === 'KeyM') toggleSfx(); // v1.4.3：静音开关
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      if (gameState === STATE.playing) toggleBigMap();
+    }
     
     // 数字键切换武器
     if (gameState === STATE.playing) {
@@ -4886,5 +5302,13 @@ if (typeof THREE !== 'undefined') {
   <div class="rot-sub">把手机横过来，画面会自动适配</div>
 </div>
 
+
+  <!-- 可打开的大地图（TAB 开关） -->
+  <div id="bigmap-overlay">
+    <div id="bigmap-box">
+      <div id="bigmap-title">战场地图 · 中央广场 + 迷宫 · 按 TAB 关闭</div>
+      <canvas id="bigmap-canvas" width="800" height="800"></canvas>
+    </div>
+  </div>
 </body>
 </html>
