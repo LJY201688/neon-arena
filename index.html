@@ -503,6 +503,8 @@
     transition: opacity 0.6s ease-out;
   }
   #loading.fade-out { opacity: 0; pointer-events: none; }
+  /* 淡出时文字/进度条先消失，只留纯色底做过渡，不会出现两层内容叠影 */
+  #loading.fade-out .loading-text, #loading.fade-out .loading-bar { opacity: 0; transition: opacity 0.15s ease-out; }
   #loading .loading-text {
     font-size: 14px;
     letter-spacing: 6px;
@@ -1078,6 +1080,9 @@
   }
 
   /* ===== v1.6.2 画面风格系统：浅色 / 深色 / 原版 / 跟随系统 ===== */
+  /* v1.6.2 修复：默认先给 html 一套浅色变量，避免 JS 应用风格前 var(--ns-bg) 未定义
+     → #loading 背景变成透明 → 主菜单与 INITIALIZING 叠在一起（刚打开页面闪一下的乱码画面） */
+  html { --ns-bg:#eaf2f8; --ns-ink:#1c3244; --ns-muted:#557086; --ns-accent:#1f7aa4; --ns-line:#c4d6e4; --ns-card:#ffffff; --ns-softbtn:#eef5fa; }
   html.style-light  { --ns-bg:#eaf2f8; --ns-ink:#1c3244; --ns-muted:#557086; --ns-accent:#1f7aa4; --ns-line:#c4d6e4; --ns-card:#ffffff; --ns-softbtn:#eef5fa; }
   html.style-dark   { --ns-bg:#1c2430; --ns-ink:#e4edf5; --ns-muted:#9ab0c4; --ns-accent:#7fb6d4; --ns-line:#3e4f61; --ns-card:#232d3a; --ns-softbtn:#2b3746; }
   html.style-neon   { --ns-bg:#0a0a12; --ns-ink:#e6faff; --ns-muted:#6a8ca8; --ns-accent:#00c8dd; --ns-line:rgba(0,240,255,.35); --ns-card:rgba(0,20,30,.6); --ns-softbtn:rgba(0,20,30,.6); }
@@ -1211,6 +1216,22 @@
   html.style-light #changelog-modal .cl-today, html.style-light #credits-modal .credits-today-label,
   html.style-light #credits-modal .subtitle { color: #44596b; }
 </style>
+<script>
+/* v1.6.2 修复：在页面最开头同步定好画面风格，让 CSS 变量从第一帧就有值，
+   避免「加载层半透明 + 主菜单透出 + INITIALIZING」叠影，也避免风格切换时的闪屏 */
+(function () {
+  try {
+    var saved = localStorage.getItem('neonArena_visualStyle') || 'soft';
+    if (['soft', 'dark', 'neon', 'system'].indexOf(saved) < 0) saved = 'soft';
+    var mobile = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || '')
+      || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) < 820);
+    if (saved === 'system') saved = mobile ? 'soft' : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'soft');
+    document.documentElement.className = saved === 'neon' ? 'style-neon' : (saved === 'dark' ? 'style-dark' : 'style-light');
+  } catch (e) {
+    document.documentElement.className = 'style-light';
+  }
+})();
+</script>
 </head>
 <body>
 
